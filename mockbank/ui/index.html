@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MockBank - Digital Banking</title>
+    <meta name="description" content="MockBank - A simulated digital banking application for QA testing">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Login Page -->
+        <div id="login-page" class="page active">
+            <div class="login-container">
+                <div class="login-card glass-card">
+                    <div class="logo">
+                        <span class="logo-icon">🏦</span>
+                        <h1>MockBank</h1>
+                    </div>
+                    <p class="subtitle">Secure Digital Banking</p>
+                    
+                    <form id="login-form">
+                        <div class="form-group">
+                            <label for="login-username">Username</label>
+                            <input type="text" id="login-username" name="username" placeholder="Enter username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="login-password">Password</label>
+                            <input type="password" id="login-password" name="password" placeholder="Enter password" required>
+                        </div>
+                        <div id="login-error" class="error-message hidden"></div>
+                        <button type="submit" id="login-button" class="btn btn-primary">Sign In</button>
+                    </form>
+                    
+                    <div class="register-link">
+                        Don't have an account? <a href="#" id="show-register">Register</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Register Page -->
+        <div id="register-page" class="page">
+            <div class="login-container">
+                <div class="login-card glass-card">
+                    <div class="logo">
+                        <span class="logo-icon">🏦</span>
+                        <h1>MockBank</h1>
+                    </div>
+                    <p class="subtitle">Create Your Account</p>
+                    
+                    <form id="register-form">
+                        <div class="form-group">
+                            <label for="register-username">Username</label>
+                            <input type="text" id="register-username" name="username" placeholder="Choose username" required minlength="3">
+                        </div>
+                        <div class="form-group">
+                            <label for="register-email">Email</label>
+                            <input type="email" id="register-email" name="email" placeholder="Enter email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-password">Password</label>
+                            <input type="password" id="register-password" name="password" placeholder="Choose password" required minlength="6">
+                        </div>
+                        <div id="register-error" class="error-message hidden"></div>
+                        <div id="register-success" class="success-message hidden"></div>
+                        <button type="submit" id="register-button" class="btn btn-primary">Create Account</button>
+                    </form>
+                    
+                    <div class="register-link">
+                        Already have an account? <a href="#" id="show-login">Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div id="dashboard-page" class="page">
+            <nav class="navbar">
+                <div class="nav-brand">
+                    <span class="logo-icon">🏦</span>
+                    <span>MockBank</span>
+                </div>
+                <div class="nav-user">
+                    <span id="nav-username"></span>
+                    <button id="logout-button" class="btn btn-outline">Logout</button>
+                </div>
+            </nav>
+
+            <main class="dashboard-content">
+                <!-- Balance Card -->
+                <section class="balance-section">
+                    <div class="balance-card glass-card">
+                        <h3>Available Balance</h3>
+                        <div class="balance-amount" id="balance-display">$0.00</div>
+                        <p class="balance-label">Current Account</p>
+                    </div>
+                </section>
+
+                <!-- Quick Actions -->
+                <section class="actions-section">
+                    <div class="action-cards">
+                        <div class="action-card glass-card" id="action-transfer">
+                            <span class="action-icon">💸</span>
+                            <span>Transfer</span>
+                        </div>
+                        <div class="action-card glass-card" id="action-beneficiary">
+                            <span class="action-icon">👤</span>
+                            <span>Add Beneficiary</span>
+                        </div>
+                        <div class="action-card glass-card" id="action-history">
+                            <span class="action-icon">📋</span>
+                            <span>History</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Content Area -->
+                <section class="content-area">
+                    <!-- Beneficiaries Panel -->
+                    <div id="beneficiaries-panel" class="panel glass-card hidden">
+                        <h2>Add Beneficiary</h2>
+                        <form id="beneficiary-form">
+                            <div class="form-group">
+                                <label for="beneficiary-name">Beneficiary Name</label>
+                                <input type="text" id="beneficiary-name" name="name" placeholder="Full name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="account-number">Account Number</label>
+                                <input type="text" id="account-number" name="account_number" placeholder="10-20 digits" required minlength="10" maxlength="20">
+                            </div>
+                            <div class="form-group">
+                                <label for="bank-code">Bank Code (IFSC/SWIFT)</label>
+                                <input type="text" id="bank-code" name="bank_code" placeholder="e.g., HDFC0001234" required minlength="4" maxlength="11">
+                            </div>
+                            <div id="beneficiary-error" class="error-message hidden"></div>
+                            <div id="beneficiary-success" class="success-message hidden"></div>
+                            <button type="submit" id="add-beneficiary-button" class="btn btn-primary">Add Beneficiary</button>
+                        </form>
+                        
+                        <div class="beneficiary-list">
+                            <h3>Saved Beneficiaries</h3>
+                            <div id="beneficiaries-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Transfer Panel -->
+                    <div id="transfer-panel" class="panel glass-card hidden">
+                        <h2>Transfer Funds</h2>
+                        <form id="transfer-form">
+                            <div class="form-group">
+                                <label for="transfer-beneficiary">Select Beneficiary</label>
+                                <select id="transfer-beneficiary" name="beneficiary_id" required>
+                                    <option value="">Choose beneficiary...</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="transfer-amount">Amount</label>
+                                <input type="number" id="transfer-amount" name="amount" placeholder="Enter amount" required min="1" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label for="transfer-description">Description (Optional)</label>
+                                <input type="text" id="transfer-description" name="description" placeholder="Payment for...">
+                            </div>
+                            <div id="transfer-error" class="error-message hidden"></div>
+                            <div id="transfer-success" class="success-message hidden"></div>
+                            <button type="submit" id="transfer-button" class="btn btn-primary">Send Money</button>
+                        </form>
+                    </div>
+
+                    <!-- Transaction History Panel -->
+                    <div id="history-panel" class="panel glass-card hidden">
+                        <h2>Transaction History</h2>
+                        <div id="transactions-list" class="transactions-list"></div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

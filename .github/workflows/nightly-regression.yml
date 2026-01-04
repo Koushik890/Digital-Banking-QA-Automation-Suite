@@ -1,0 +1,205 @@
+name: Nightly Regression Tests
+
+on:
+  schedule:
+    # Run at 2 AM UTC every day
+    - cron: '0 2 * * *'
+  workflow_dispatch:  # Allow manual trigger
+
+jobs:
+  regression-tests:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Install Playwright browsers
+        run: playwright install chromium firefox --with-deps
+      
+      - name: Start MockBank API
+        run: |
+          uvicorn mockbank.api.main:app --host 0.0.0.0 --port 8000 &
+          sleep 5
+        env:
+          DATABASE_PATH: mockbank/database/test_mockbank.db
+      
+      - name: Run Full Regression Suite
+        run: |
+          pytest --html=reports/regression_report.html --self-contained-html -v --tb=short
+        env:
+          API_BASE_URL: http://localhost:8000
+          DATABASE_PATH: mockbank/database/test_mockbank.db
+      
+      - name: Generate Test Summary
+        if: always()
+        run: |
+          echo "## Nightly Regression Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Date:** $(date -u +"%Y-%m-%d %H:%M UTC")" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+      
+      - name: Upload Regression Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-report-${{ github.run_number }}
+          path: |
+            reports/regression_report.html
+            reports/screenshots/
+            reports/logs/
+          retention-days: 30
+      
+      - name: Run API Tests Only
+        run: |
+          pytest tests/api/ --html=reports/api_report.html --self-contained-html -v
+        env:
+          API_BASE_URL: http://localhost:8000
+      
+      - name: Upload API Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-report-${{ github.run_number }}
+          path: reports/api_report.html
+          retention-days: 30
+      
+      - name: Run DB Validation Tests
+        run: |
+          pytest tests/db/ --html=reports/db_report.html --self-contained-html -v
+        env:
+          DATABASE_PATH: mockbank/database/test_mockbank.db
+      
+      - name: Upload DB Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: db-report-${{ github.run_number }}
+          path: reports/db_report.html
+          retention-days: 30
+
+  cross-browser-tests:
+    runs-on: ubuntu-latest
+    needs: regression-tests
+    strategy:
+      matrix:
+        browser: [chromium, firefox]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Install Playwright browser
+        run: playwright install ${{ matrix.browser }} --with-deps
+      
+      - name: Start MockBank API
+        run: |
+          uvicorn mockbank.api.main:app --host 0.0.0.0 --port 8000 &
+          sleep 5
+        env:
+          DATABASE_PATH: mockbank/database/test_${{ matrix.browser }}.db
+      
+      - name: Run UI Tests on ${{ matrix.browser }}
+        run: |
+          pytest tests/ui/ --browser ${{ matrix.browser }} \
+            --html=reports/${{ matrix.browser }}_report.html \
+            --self-contained-html -v
+        env:
+          API_BASE_URL: http://localhost:8000
+          DATABASE_PATH: mockbank/database/test_${{ matrix.browser }}.db
+      
+      - name: Upload Browser Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.browser }}-report-${{ github.run_number }}
+          path: reports/${{ matrix.browser }}_report.html
+          retention-days: 14
+
+  mobile-tests:
+    runs-on: ubuntu-latest
+    needs: regression-tests
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Install Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+      
+      - name: Start MockBank API
+        run: |
+          uvicorn mockbank.api.main:app --host 0.0.0.0 --port 8000 &
+          sleep 5
+        env:
+          DATABASE_PATH: mockbank/database/test_mobile.db
+      
+      - name: Start MockBank UI
+        run: |
+          python -m http.server 3000 --directory mockbank/ui &
+          sleep 2
+      
+      - name: Run Mobile Smoke Tests
+        run: |
+          pytest tests/mobile/ -m smoke \
+            --html=reports/mobile_report.html \
+            --self-contained-html -v
+        env:
+          API_BASE_URL: http://localhost:8000
+          UI_BASE_URL: http://localhost:3000
+      
+      - name: Upload Mobile Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-report-${{ github.run_number }}
+          path: |
+            reports/mobile_report.html
+            reports/mobile/screenshots/
+          retention-days: 14
+      
+      - name: Generate Mobile Test Summary
+        if: always()
+        run: |
+          echo "## 📱 Mobile Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Device:** Pixel 7 (412x915)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Suite:** Mobile Smoke (5 tests)" >> $GITHUB_STEP_SUMMARY
+
